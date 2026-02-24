@@ -1,0 +1,46 @@
+services:
+  mysql:
+    image: mysql:9.6.0
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root-pwd
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: mydb
+      MYSQL_USER: remote_user
+      MYSQL_PASSWORD: remote_user-pwd
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - mysql_logs:/var/log/mysql
+      - ./init:/docker-entrypoint-initdb.d
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot-pwd"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  python-app:
+    build: ./app
+    container_name: myfriends
+    image: friends-app-image:latest
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: root-pwd
+      DB_NAME: friends_tv_show
+    networks:
+      - app_net
+
+networks:
+  app_net:
+
+volumes:
+  mysql_data:
+  mysql_logs:
